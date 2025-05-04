@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IoCloseCircle } from "react-icons/io5";
 import { BsPencilFill, BsEraser } from "react-icons/bs";
-import { AiOutlineMinus, AiOutlinePlus } from "react-icons/ai";
 import { VscClearAll } from "react-icons/vsc";
-import { RiMagicFill } from "react-icons/ri";
 
 const ImageMarkup = ({ 
   selectedImage, 
@@ -19,6 +17,7 @@ const ImageMarkup = ({
   const markupContextRef = useRef(null);
   const [markerThickness, setMarkerThickness] = useState(3);
   const [isEraser, setIsEraser] = useState(false);
+  const [eraserThickness, setEraserThickness] = useState(20);
   const [markedImage, setMarkedImage] = useState(null);
 
   useEffect(() => {
@@ -61,11 +60,10 @@ const ImageMarkup = ({
     }
   }, [selectedImage]);
 
-  const adjustThickness = (delta) => {
-    const newThickness = Math.max(1, Math.min(20, markerThickness + delta));
+  const adjustThickness = (newThickness) => {
     setMarkerThickness(newThickness);
     if (markupContextRef.current) {
-      markupContextRef.current.lineWidth = isEraser ? 20 : newThickness;
+      markupContextRef.current.lineWidth = isEraser ? eraserThickness : newThickness;
     }
   };
 
@@ -73,7 +71,15 @@ const ImageMarkup = ({
     setIsEraser(!isEraser);
     if (markupContextRef.current) {
       markupContextRef.current.globalCompositeOperation = !isEraser ? 'destination-out' : 'source-over';
-      markupContextRef.current.lineWidth = !isEraser ? 20 : markerThickness;
+      markupContextRef.current.lineWidth = !isEraser ? eraserThickness : markerThickness;
+    }
+  };
+
+  const handleEraserThicknessChange = (e) => {
+    const newThickness = parseInt(e.target.value);
+    setEraserThickness(newThickness);
+    if (isEraser && markupContextRef.current) {
+      markupContextRef.current.lineWidth = newThickness;
     }
   };
 
@@ -138,87 +144,109 @@ const ImageMarkup = ({
   };
 
   return (
-    <div className="relative group">
-      <div className="relative">
-        <canvas
-          ref={canvasRef}
-          className="rounded-lg shadow-md"
-          style={{ maxWidth: '100%', height: 'auto' }}
-        />
-        <canvas
-          ref={markupLayerRef}
-          onMouseDown={startDrawing}
-          onMouseMove={draw}
-          onMouseUp={stopDrawing}
-          onMouseLeave={stopDrawing}
-          className="absolute top-0 left-0 rounded-lg"
-          style={{ maxWidth: '100%', height: 'auto' }}
-        />
+    <div>
+      <div className="relative group">
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            className="rounded-lg shadow-md"
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
+          <canvas
+            ref={markupLayerRef}
+            onMouseDown={startDrawing}
+            onMouseMove={draw}
+            onMouseUp={stopDrawing}
+            onMouseLeave={stopDrawing}
+            className="absolute top-0 left-0 rounded-lg"
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
+        </div>
       </div>
-      <div className="absolute top-2 right-2 space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-        <button
-          onClick={onRemoveImage}
-          className="bg-red-500 text-white rounded-full p-1"
-        >
-          <IoCloseCircle className="h-5 w-5" />
-        </button>
-      </div>
-      <div className="absolute top-2 left-2 space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center">
-        <button
-          onClick={onToggleMarkup}
-          className={`${isMarkupMode ? 'bg-green-500' : 'bg-gray-500'} text-white rounded-full p-1`}
-        >
-          <BsPencilFill className="h-5 w-5" />
-        </button>
+
+      {/* Toolbar Section */}
+      <div className="mt-4 p-4 bg-gray-100 rounded-lg">
+        <div className="flex items-center justify-start space-x-4">
+          <button
+            onClick={onToggleMarkup}
+            className={`${
+              isMarkupMode ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-500 hover:bg-gray-600'
+            } text-white rounded-lg px-4 py-2 flex items-center space-x-2 transition-colors duration-200`}
+          >
+            <BsPencilFill className="h-5 w-5" />
+            <span>{isMarkupMode ? 'Drawing Mode' : 'Enable Drawing'}</span>
+          </button>
+
+          {isMarkupMode && (
+            <>
+              <button
+                onClick={toggleEraser}
+                className={`${
+                  isEraser ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-500 hover:bg-gray-600'
+                } text-white rounded-lg px-4 py-2 flex items-center space-x-2 transition-colors duration-200`}
+              >
+                <BsEraser className="h-5 w-5" />
+                <span>Eraser</span>
+              </button>
+              <button
+                onClick={resetMarkup}
+                className="bg-red-500 hover:bg-red-600 text-white rounded-lg px-4 py-2 flex items-center space-x-2 transition-colors duration-200"
+              >
+                <VscClearAll className="h-5 w-5" />
+                <span>Clear All</span>
+              </button>
+              <button
+                onClick={onRemoveImage}
+                className="bg-gray-500 hover:bg-gray-600 text-white rounded-lg px-4 py-2 flex items-center space-x-2 transition-colors duration-200"
+              >
+                <IoCloseCircle className="h-5 w-5" />
+                <span>Remove Image</span>
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Control Sliders */}
         {isMarkupMode && (
-          <>
-            <button
-              onClick={toggleEraser}
-              className={`${isEraser ? 'bg-green-500' : 'bg-gray-500'} text-white rounded-full p-1`}
-            >
-              <BsEraser className="h-5 w-5" />
-            </button>
+          <div className="mt-4 space-y-4">
             {!isEraser && (
-              <div className="flex items-center space-x-1 bg-gray-500 rounded-full px-2 py-1">
-                <button
-                  onClick={() => adjustThickness(-1)}
-                  className="text-white hover:text-gray-200"
-                >
-                  <AiOutlineMinus className="h-4 w-4" />
-                </button>
-                <span className="text-white text-xs min-w-[20px] text-center">
-                  {markerThickness}
+              <div className="flex items-center space-x-4">
+                <span className="text-sm font-medium text-gray-700 min-w-[100px]">
+                  Marker Size: {markerThickness}px
                 </span>
-                <button
-                  onClick={() => adjustThickness(1)}
-                  className="text-white hover:text-gray-200"
-                >
-                  <AiOutlinePlus className="h-4 w-4" />
-                </button>
+                <input
+                  type="range"
+                  min="1"
+                  max="20"
+                  value={markerThickness}
+                  onChange={(e) => adjustThickness(parseInt(e.target.value))}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                />
               </div>
             )}
-          </>
+            
+            {isEraser && (
+              <div className="flex items-center space-x-4">
+                <span className="text-sm font-medium text-gray-700 min-w-[100px]">
+                  Eraser Size: {eraserThickness}px
+                </span>
+                <input
+                  type="range"
+                  min="5"
+                  max="100"
+                  value={eraserThickness}
+                  onChange={handleEraserThicknessChange}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+            )}
+          </div>
         )}
       </div>
-      <div className="flex justify-center space-x-4 mt-4">
-        <button
-          onClick={resetMarkup}
-          className="bg-dark-green text-beige px-8 py-3 rounded-lg hover:bg-red-600 transition-colors duration-200 font-medium inline-flex items-center space-x-2"
-        >
-          <VscClearAll className="h-5 w-5" />
-          <span>Reset</span>
-        </button>
-        <button
-          onClick={saveMarkup}
-          className="bg-dark-green text-beige px-8 py-3 rounded-lg hover:bg-blue-600 transition-colors duration-200 font-medium inline-flex items-center space-x-2"
-        >
-          <RiMagicFill className="h-5 w-5" />
-          <span>Save</span>
-        </button>
-      </div>
-      {/* Preview of saved marked image */}
+
+      {/* Preview Section */}
       {markedImage && (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col items-center">
           <h3 className="text-center mb-2 text-gray-700">Saved Markup Preview</h3>
           <img 
             src={markedImage} 
