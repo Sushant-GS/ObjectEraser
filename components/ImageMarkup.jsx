@@ -1,16 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import { IoCloseCircle } from "react-icons/io5";
 import { BsPencilFill, BsEraser } from "react-icons/bs";
 import { VscClearAll } from "react-icons/vsc";
 
-const ImageMarkup = ({ 
+const ImageMarkup = forwardRef(({ 
   selectedImage, 
   isMarkupMode, 
   onRemoveImage, 
   onToggleMarkup, 
   isDrawing, 
   setIsDrawing 
-}) => {
+}, ref) => {
   const canvasRef = useRef(null);
   const markupLayerRef = useRef(null);
   const contextRef = useRef(null);
@@ -19,6 +19,10 @@ const ImageMarkup = ({
   const [isEraser, setIsEraser] = useState(false);
   const [eraserThickness, setEraserThickness] = useState(20);
   const [markedImage, setMarkedImage] = useState(null);
+
+  useImperativeHandle(ref, () => ({
+    current: markupLayerRef
+  }))
 
   useEffect(() => {
     if (selectedImage && canvasRef.current && markupLayerRef.current) {
@@ -258,6 +262,6 @@ const ImageMarkup = ({
       )}
     </div>
   );
-};
+});
 
 export default ImageMarkup;
