@@ -37,58 +37,47 @@ const Upload = () => {
     try {
       setIsProcessing(true);
       setError(null);
-  
+
       if (!markupRef.current || !selectedImage) {
         throw new Error('Image or markup is not available');
       }
-  
+
       const markupCanvas = markupRef.current.current;
       if (!markupCanvas) {
         throw new Error('Markup canvas is not available');
       }
-  
+
       // Get mask data
       const mask = getMarkupMask({ markupLayerRef: markupCanvas });
       if (!mask) {
         throw new Error('Failed to generate mask from markup');
       }
-  
+
       // Convert the base64 image to a Blob
       const imageBlob = await fetch(selectedImage).then(r => r.blob());
-  
+
       // Create form data
       const formData = new FormData();
       formData.append('image', imageBlob, 'image.png');
       
-      // Optimize the mask data - compress it if possible
-      const maskData = {
-        mask: mask, // This might be very large, consider compression if needed
-        width: markupCanvas.width,
-        height: markupCanvas.height
-      };
-  
-      // Convert to JSON string
-      const maskJson = JSON.stringify(maskData);
-      
-      // Add to form data as a Blob instead of string to potentially avoid encoding issues
-      const maskBlob = new Blob([maskJson], { type: 'application/json' });
-      formData.append('mask', maskBlob, 'mask.json');
-  
-      const response = await axios.post('https://ipv-backend-deployment-1.onrender.com/', formData, {
+      // Send mask as a string as expected by the backend
+      formData.append('mask', JSON.stringify(mask));
+
+      const response = await axios.post('https://ipv-backend-deployment-1.onrender.com/uploads', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        responseType: 'blob'
       });
-  
+
       if (response.status !== 200) {
         throw new Error(`Server responded with status: ${response.status}`);
       }
-  
-      const responseBlob = response.data;
-      const processedImageUrl = URL.createObjectURL(responseBlob);
+
+      // Handle the response which now returns JSON with base64 image
+      const processedImageBase64 = response.data.processed_image_base64;
+      const processedImageUrl = `data:image/png;base64,${processedImageBase64}`;
       setProcessedImage(processedImageUrl);
-  
+
     } catch (error) {
       console.error(`Error: ${error}`);
       setError(error.message || 'Failed to process image');
@@ -142,29 +131,29 @@ const Upload = () => {
           </div>
         )}
 
-        {error && (
+        {processedImage && (
           <div className='mt-8 flex flex-col items-center'>
             <h3 className='text-center mb-2 text-xl font-medium text-dark-green'>
               Processed Result
             </h3>
             <img
-             src={processedImage} 
-             alt="Processed Result" 
-             className='max-w-full h-auto rounded-lg shadow-md'
-             style={{ maxHeight: '500px' }}/>
-             <button
-              className='mt-4 bg-dark-green text-beige px-6 py-2 rounded-lg hover:bg-light-green transition-colors duration-200 font-medium'
-              onClick={() => {
-                const link = document.createElement('a')
-                link.href = processedImage
-                link.download = 'processed-image.png'
-                document.body.appendChild(link)
-                link.click()
-                document.body.removeChild(link)
-              }}
-             >
-              Download Result
-             </button>
+              src={processedImage} 
+              alt="Processed Result" 
+              className='max-w-full h-auto rounded-lg shadow-md'
+              style={{ maxHeight: '500px' }}/>
+              <button
+                className='mt-4 bg-dark-green text-beige px-6 py-2 rounded-lg hover:bg-light-green transition-colors duration-200 font-medium'
+                onClick={() => {
+                  const link = document.createElement('a')
+                  link.href = processedImage
+                  link.download = 'processed-image.png'
+                  document.body.appendChild(link)
+                  link.click()
+                  document.body.removeChild(link)
+                }}
+              >
+                Download Result
+              </button>
           </div>
         )}
       </div>
