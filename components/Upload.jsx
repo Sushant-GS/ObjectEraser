@@ -103,7 +103,7 @@ const Upload = () => {
       // setProcessedImage(imageUrl);
 
       try {
-        const response = await fetch('http://127.0.0.1:5000/uploads', {
+        const response = await fetch('https://object-eraser-backend22.onrender.com/uploads', {
           method: 'POST',
           body: formData,
           // No need to set Content-Type; fetch handles it automatically for FormData
