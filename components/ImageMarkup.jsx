@@ -42,8 +42,11 @@ const ImageMarkup = forwardRef(({
           containerHeight / image.height
         );
         
-        const scaledWidth = image.width * scale;
-        const scaledHeight = image.height * scale;
+        // const scaledWidth = image.width * scale;
+        // const scaledHeight = image.height * scale;
+        const scaledWidth = 512;
+        const scaledHeight = 512;
+        console.log("ssss", scaledWidth, scaledHeight)
         
         // Set both canvases to the same size
         canvas.width = scaledWidth;

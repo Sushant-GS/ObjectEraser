@@ -25,6 +25,14 @@ const Upload = () => {
     }
   };
 
+  const fetchImage = async () => {
+    const response = await fetch('http://127.0.0.1:5000/uploads');
+    const blob = await response.blob();
+    const imageUrl = URL.createObjectURL(blob);
+    setProcessedImage(imageUrl); // For <img src={processedImage} />
+  };
+  
+
   const handleRemoveImage = () => {
     setSelectedImage(null);
   };
@@ -63,20 +71,54 @@ const Upload = () => {
       // Send mask as a string as expected by the backend
       formData.append('mask', JSON.stringify(mask));
 
-      const response = await axios.post('https://ipv-backend-deployment-1.onrender.com/uploads', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      // const response = await axios.post('http://127.0.0.1:5000/uploads', formData, {
+      //   headers: {
+      //     'Content-Type': 'multipart/form-data',
+      //   },
+      // });
 
-      if (response.status !== 200) {
-        throw new Error(`Server responded with status: ${response.status}`);
+      // if (response.status !== 200) {
+      //   throw new Error(`Server responded with status: ${response.status}`);
+      // }
+
+      // // Handle the response which now returns JSON with base64 image
+      // const processedImageBase64 = response.data.processed_image_base64;
+      // const processedImageUrl = `data:image/jpeg;base64,${processedImageBase64}`;
+      // setProcessedImage(processedImageUrl);
+
+      // const response = await axios.post('http://127.0.0.1:5000/uploads', formData, {
+      //   headers: {
+      //     'Content-Type': 'multipart/form-data',
+      //   },
+      //   responseType: 'blob', // <-- Crucial: tells Axios to expect binary data
+      // });
+      
+      // if (response.status !== 200) {
+      //   throw new Error(`Server responded with status: ${response.status}`);
+      // }
+      
+      // // Convert blob to object URL and display it
+      // const blob = response.data;
+      // const imageUrl = URL.createObjectURL(blob);
+      // setProcessedImage(imageUrl);
+
+      try {
+        const response = await fetch('http://127.0.0.1:5000/uploads', {
+          method: 'POST',
+          body: formData,
+          // No need to set Content-Type; fetch handles it automatically for FormData
+        });
+      
+        if (!response.ok) {
+          throw new Error(`Server responded with status: ${response.status}`);
+        }
+      
+        const blob = await response.blob(); // Equivalent to responseType: 'blob'
+        const imageUrl = URL.createObjectURL(blob);
+        setProcessedImage(imageUrl); // Set to an <img src={...} />
+      } catch (error) {
+        console.error('Upload failed:', error);
       }
-
-      // Handle the response which now returns JSON with base64 image
-      const processedImageBase64 = response.data.processed_image_base64;
-      const processedImageUrl = `data:image/png;base64,${processedImageBase64}`;
-      setProcessedImage(processedImageUrl);
 
     } catch (error) {
       console.error(`Error: ${error}`);
